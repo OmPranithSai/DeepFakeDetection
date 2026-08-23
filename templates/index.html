@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepFake Detection System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="shell">
+
+    <!-- ============ Sidebar ============ -->
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M2 12s3.6-6.2 10-6.2S22 12 22 12s-3.6 6.2-10 6.2S2 12 2 12z"
+                  stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="12" cy="12" r="2.7" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">DeepFake<em>Detect</em>
+          <span class="brand-tag">Media Forensics</span>
+        </span>
+      </a>
+
+      <nav class="side-nav">
+        <span class="side-label">Menu</span>
+        <a href="/" class="active"><span class="ico">&#128269;</span> New Scan</a>
+        <a href="{{ url_for('history') }}"><span class="ico">&#128202;</span> Dashboard &amp; History</a>
+      </nav>
+
+      <div class="side-info">
+        <strong>Private by design</strong>
+        <span>Inference runs 100% on this server</span>
+        <span>No cloud APIs, no tracking</span>
+        <span>Uploads deleted after analysis</span>
+      </div>
+      <p class="side-copy">&copy; 2026 &middot; Educational project</p>
+    </aside>
+
+    <!-- ============ Content ============ -->
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="hero-split">
+        <div class="hero-copy">
+          <p class="eyebrow">AI Media Forensics</p>
+          <h1>Is it <span class="mark-green">real</span>,<br />
+              or quietly <span class="mark-red">AI&#8209;faked</span>?</h1>
+          <p>
+            Upload an image or a video and a pretrained Vision Transformer
+            deepfake detector will judge it &mdash; entirely on this machine.
+            Nothing ever leaves your network.
+          </p>
+          <ul class="tick-list">
+            <li><span class="box">&#10003;</span> Local PyTorch inference &mdash; no external calls</li>
+            <li><span class="box">&#10003;</span> ViT classifier tuned for face forgeries</li>
+            <li><span class="box">&#10003;</span> Images and videos, up to 100 MB</li>
+            <li><span class="box">&#10003;</span> Downloadable PDF evidence report</li>
+          </ul>
+          <p class="hero-note">Every scan is logged to your local dashboard with a
+             confidence score, so you can compare results over time.</p>
+        </div>
+
+        <!-- Upload card (right column) -->
+        <section class="upload-card">
+          <h2>Run a scan</h2>
+          <p class="card-sub">Pick a media type, drop the file, get a verdict.</p>
+
+          <form id="detectForm" action="{{ url_for('detect') }}" method="post"
+                enctype="multipart/form-data">
+            <input type="hidden" name="type" id="mediaType" value="image" />
+
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab active" data-type="image" role="tab"
+                      aria-selected="true">&#128444;&#65039; Image</button>
+              <button type="button" class="tab" data-type="video" role="tab"
+                      aria-selected="false">&#127916; Video</button>
+            </div>
+
+            <label class="dropzone" id="dropzone">
+              <input type="file" name="file" id="fileInput" required
+                     accept=".png,.jpg,.jpeg,.webp,.bmp" />
+              <div class="dz-inner">
+                <svg class="dz-icon" viewBox="0 0 24 24" width="42" height="42" fill="none" aria-hidden="true">
+                  <path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5" stroke="currentColor"
+                        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 16v2.4A2.6 2.6 0 006.6 21h10.8A2.6 2.6 0 0020 18.4V16"
+                        stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                </svg>
+                <p class="dz-title" id="dzTitle">Drag &amp; drop an image here</p>
+                <p class="dz-sub" id="dzSub">PNG / JPG / WEBP / BMP &middot; max 10 MB
+                  &mdash; or click to browse</p>
+              </div>
+            </label>
+
+            <div class="preview" id="preview" hidden>
+              <img id="previewImg" alt="" />
+              <video id="previewVideo" controls muted></video>
+              <div class="preview-meta">
+                <span id="previewName"></span>
+                <span id="previewSize"></span>
+              </div>
+              <button type="button" class="remove-btn" id="removeFile"
+                      aria-label="Remove selected file">&times;</button>
+            </div>
+
+            <div class="limits" id="limitsNote">Image limit: 10 MB &middot; video limit: 100 MB</div>
+
+            <button type="submit" class="btn btn-primary btn-lg" id="detectBtn">
+              <span>&#128270;</span> Analyze Now
+            </button>
+          </form>
+        </section>
+      </section>
+
+      <!-- Stats strip -->
+      <section class="stat-strip" aria-label="Statistics">
+        <div class="strip-item">
+          <span class="strip-value">{{ stats.total }}</span>
+          <span class="strip-label">Files Analyzed</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-value v-green">{{ stats.real_count }}</span>
+          <span class="strip-label">Real</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-value v-red">{{ stats.fake_count }}</span>
+          <span class="strip-label">Fake</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-value">{{ stats.avg_confidence }}%</span>
+          <span class="strip-label">Avg Confidence</span>
+        </div>
+      </section>
+
+      <!-- Timeline steps -->
+      <section class="steps-block">
+        <h2>How it works</h2>
+        <ol class="timeline">
+          <li>
+            <span class="step-dot hot">1</span>
+            <h3>Upload media</h3>
+            <p>Choose an image or video. The file is validated, stored under a random
+               name, and deleted right after analysis.</p>
+          </li>
+          <li>
+            <span class="step-dot">2</span>
+            <h3>Face detection</h3>
+            <p>An OpenCV Haar Cascade finds faces. For videos, evenly-spaced frames
+               are sampled instead of decoding everything.</p>
+          </li>
+          <li>
+            <span class="step-dot">3</span>
+            <h3>Neural verdict</h3>
+            <p>A pretrained ViT classifier scores each face; probabilities are combined
+               into a REAL / FAKE verdict with confidence and a PDF report.</p>
+          </li>
+        </ol>
+      </section>
+
+      <footer class="site-footer">
+        <hr class="footer-rule" />
+        <div class="footer-cols">
+          <p>&#9888;&#65039; Educational project. AI detectors can be wrong &mdash;
+             never treat results as legal proof.</p>
+          <p>Flask &middot; PyTorch &middot; OpenCV &middot; SQLite &middot; ReportLab</p>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="scanning-overlay" id="scanningOverlay" hidden>
+    <div class="scanner">
+      <div class="scan-face">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <div class="scan-line"></div>
+    </div>
+    <p class="scan-status" id="scanStatus">Analyzing&hellip;</p>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

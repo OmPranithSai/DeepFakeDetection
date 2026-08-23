@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: deepfake-detector
+    runtime: python
+    plan: starter          # free tier (512 MB RAM) is too small for the ViT model; see README
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 300
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: DEEPFAKE_MAX_FRAMES
+        value: "24"
+      # Optional: persist the downloaded model across deploys with a Render disk.
+      # Requires a paid plan that supports persistent disks.
+      # - key: DEEPFAKE_MODEL_DIR
+      #   value: /var/data/models
+      # disk:
+      #   name: model-disk
+      #   mountPath: /var/data
+      #   sizeGB: 2

@@ -1,0 +1,29 @@
+# --- Secrets / environment ---
+.env
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# --- Database (local state) ---
+*.db
+*.db-wal
+*.db-shm
+
+# --- Uploaded files are temporary and never committed ---
+uploads/*
+!uploads/.gitkeep
+
+# --- Model weights: too large for git; auto-downloaded on first run ---
+models/*.pth
+models/*.tmp
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

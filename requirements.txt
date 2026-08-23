@@ -1,0 +1,19 @@
+# DeepFake Detection System - Python dependencies
+# Install with:  pip install -r requirements.txt
+#
+# Tip: on your own machine you can save disk space by installing the
+# CPU-only build of PyTorch first (see README, section 3):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+flask>=3.0,<4
+gunicorn>=21.2
+
+torch>=2.2,<3
+torchvision>=0.17
+transformers>=4.44
+huggingface_hub>=0.24
+
+opencv-python-headless>=4.9,<5
+Pillow>=10.2
+reportlab>=4.1
+numpy>=1.26.4,<3

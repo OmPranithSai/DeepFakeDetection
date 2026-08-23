@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard &amp; History - DeepFake Detection System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="shell">
+
+    <!-- ============ Sidebar ============ -->
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M2 12s3.6-6.2 10-6.2S22 12 22 12s-3.6 6.2-10 6.2S2 12 2 12z"
+                  stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="12" cy="12" r="2.7" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">DeepFake<em>Detect</em>
+          <span class="brand-tag">Media Forensics</span>
+        </span>
+      </a>
+
+      <nav class="side-nav">
+        <span class="side-label">Menu</span>
+        <a href="/"><span class="ico">&#128269;</span> New Scan</a>
+        <a href="{{ url_for('history') }}" class="active"><span class="ico">&#128202;</span> Dashboard &amp; History</a>
+      </nav>
+
+      <div class="side-info">
+        <strong>Private by design</strong>
+        <span>Inference runs 100% on this server</span>
+        <span>No cloud APIs, no tracking</span>
+        <span>Uploads deleted after analysis</span>
+      </div>
+      <p class="side-copy">&copy; 2026 &middot; Educational project</p>
+    </aside>
+
+    <!-- ============ Content ============ -->
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <header class="head-row">
+        <div class="page-head" style="margin-bottom:0">
+          <p class="eyebrow">Overview</p>
+          <h1>Detection Dashboard</h1>
+          <p class="sub">Every media file analyzed by the system, newest first.</p>
+        </div>
+        <form method="post" action="{{ url_for('clear_history') }}"
+              onsubmit="return confirm('Delete the entire detection history?');">
+          <button type="submit" class="btn btn-danger btn-sm">&#128465;&#65039; Clear History</button>
+        </form>
+      </header>
+
+      <!-- Stats strip -->
+      <section class="stat-strip" style="margin-top:0" aria-label="Statistics">
+        <div class="strip-item">
+          <span class="strip-value">{{ stats.total }}</span>
+          <span class="strip-label">Total Files Analyzed</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-value v-green">{{ stats.real_count }}</span>
+          <span class="strip-label">Real</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-value v-red">{{ stats.fake_count }}</span>
+          <span class="strip-label">Fake</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-value">{{ stats.avg_confidence }}%</span>
+          <span class="strip-label">Avg Confidence</span>
+        </div>
+      </section>
+
+      <section class="history-grid">
+        <!-- History table -->
+        <div class="board-panel">
+          <h2>Detection Log</h2>
+
+          {% if rows %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>File</th><th>Type</th><th>Prediction</th>
+                  <th>Confidence</th><th>Frames</th><th>Time (s)</th>
+                  <th>Date (UTC)</th><th>Report</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in rows %}
+                <tr>
+                  <td>{{ row.id }}</td>
+                  <td class="cell-file" title="{{ row.filename }}">{{ row.filename }}</td>
+                  <td>{{ row.file_type|capitalize }}</td>
+                  <td>
+                    <span class="tag {{ 'tag-real' if row.prediction == 'REAL' else ('tag-fake' if row.prediction == 'FAKE' else 'tag-unknown') }}">
+                      {{ row.prediction }}
+                    </span>
+                  </td>
+                  <td>{{ '%.1f'|format(row.confidence) }}%</td>
+                  <td>{{ row.frames_analyzed }}</td>
+                  <td>{{ '%.2f'|format(row.processing_time) }}</td>
+                  <td>{{ row.created_at }}</td>
+                  <td>
+                    <a class="btn btn-xs" href="{{ url_for('report', det_id=row.id) }}">PDF &#8595;</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <p>No detections yet.</p>
+            <a class="btn btn-primary" href="{{ url_for('index') }}">&#128247; Analyze your first file</a>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Recent feed -->
+        <aside class="board-panel">
+          <h2>Recent Activity</h2>
+          {% if stats.recent %}
+          <ul class="feed-list">
+            {% for row in stats.recent %}
+            <li class="feed-item">
+              <span class="sq {{ 'sq-real' if row.prediction == 'REAL' else ('sq-fake' if row.prediction == 'FAKE' else 'sq-unknown') }}"></span>
+              <span class="feed-main">
+                <span class="feed-name" title="{{ row.filename }}">{{ row.filename }}</span>
+                <span class="feed-meta">{{ row.file_type }} &middot;
+                  {{ '%.1f'|format(row.confidence) }}% &middot; {{ row.created_at }}</span>
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="muted">Nothing here yet.</p>
+          {% endif %}
+        </aside>
+      </section>
+
+      <footer class="site-footer">
+        <hr class="footer-rule" />
+        <div class="footer-cols">
+          <p>&#9888;&#65039; Educational project. AI detectors can be wrong &mdash;
+             never treat results as legal proof.</p>
+          <p>Flask &middot; PyTorch &middot; OpenCV &middot; SQLite &middot; ReportLab</p>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

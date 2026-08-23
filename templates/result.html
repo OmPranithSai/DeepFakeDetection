@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detection Result - DeepFake Detection System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="shell">
+
+    <!-- ============ Sidebar ============ -->
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M2 12s3.6-6.2 10-6.2S22 12 22 12s-3.6 6.2-10 6.2S2 12 2 12z"
+                  stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="12" cy="12" r="2.7" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">DeepFake<em>Detect</em>
+          <span class="brand-tag">Media Forensics</span>
+        </span>
+      </a>
+
+      <nav class="side-nav">
+        <span class="side-label">Menu</span>
+        <a href="/"><span class="ico">&#128269;</span> New Scan</a>
+        <a href="{{ url_for('history') }}"><span class="ico">&#128202;</span> Dashboard &amp; History</a>
+      </nav>
+
+      <div class="side-info">
+        <strong>Private by design</strong>
+        <span>Inference runs 100% on this server</span>
+        <span>No cloud APIs, no tracking</span>
+        <span>Uploads deleted after analysis</span>
+      </div>
+      <p class="side-copy">&copy; 2026 &middot; Educational project</p>
+    </aside>
+
+    <!-- ============ Content ============ -->
+    <main class="content">
+      {% set pred = r.prediction %}
+
+      <a class="back-link" href="{{ url_for('index') }}">&#8592; Back to scanner</a>
+
+      <!-- Verdict banner -->
+      <section class="verdict-banner verdict-{{ pred|lower }}">
+        <div>
+          <p class="verdict-kicker">Analysis complete &middot; Report DF-{{ '%06d'|format(r.id) }}</p>
+          <h1 class="verdict-word {{ 'w-real' if pred == 'REAL' else ('w-fake' if pred == 'FAKE' else 'w-unknown') }}">
+            {% if pred == 'REAL' %}Looks Real
+            {% elif pred == 'FAKE' %}Likely Fake
+            {% else %}Inconclusive{% endif %}
+          </h1>
+          {% if r.note %}<p class="verdict-note">{{ r.note }}</p>{% endif %}
+          <div class="action-row">
+            <a class="btn btn-accent" href="{{ url_for('report', det_id=r.id) }}">
+              &#11015;&#65039; PDF Report</a>
+            <a class="btn" href="{{ url_for('index') }}">&#128247; New Scan</a>
+            <a class="btn" href="{{ url_for('history') }}">&#128202; History</a>
+          </div>
+        </div>
+
+        <div class="gauge">
+          {% if pred == 'UNKNOWN' %}
+            <div class="gauge-num">&ndash;<small>%</small></div>
+            <div class="gauge-track"><div class="gauge-fill g-real" style="width: 0%"></div></div>
+            <div class="gauge-cap">no faces found</div>
+          {% else %}
+            <div class="gauge-num">{{ '%.1f'|format(r.confidence) }}<small>%</small></div>
+            <div class="gauge-track">
+              <div class="gauge-fill {{ 'g-real' if pred == 'REAL' else 'g-fake' }}"
+                   style="width: {{ '%.1f'|format(r.confidence) }}%"></div>
+            </div>
+            <div class="gauge-cap">model confidence</div>
+          {% endif %}
+        </div>
+      </section>
+
+      {% if pred != 'UNKNOWN' %}
+      <!-- Probability split -->
+      <section class="prob-panel">
+        <h2 class="panel-title">Probability Split</h2>
+        <div class="prob-row">
+          <div class="prob-head real"><span>Real</span><span class="pct">{{ '%.1f'|format(r.prob_real) }}%</span></div>
+          <div class="prob-track"><div class="prob-fill fill-real" style="width: {{ '%.1f'|format(r.prob_real) }}%"></div></div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-head fake"><span>Fake</span><span class="pct">{{ '%.1f'|format(r.prob_fake) }}%</span></div>
+          <div class="prob-track"><div class="prob-fill fill-fake" style="width: {{ '%.1f'|format(r.prob_fake) }}%"></div></div>
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- Detection details -->
+      <section class="details-panel">
+        <h2 class="panel-title">Detection Details</h2>
+        <div class="detail-list">
+          <div class="detail-row"><span>Uploaded file</span><strong>{{ r.filename }}</strong></div>
+          <div class="detail-row"><span>Detection type</span><strong>{{ r.file_type|capitalize }}</strong></div>
+          <div class="detail-row"><span>Prediction</span>
+            <strong><span class="tag {{ 'tag-real' if pred == 'REAL' else ('tag-fake' if pred == 'FAKE' else 'tag-unknown') }}">{{ pred }}</span></strong>
+          </div>
+          <div class="detail-row"><span>Confidence</span><strong>{{ '%.1f'|format(r.confidence) }}%</strong></div>
+          {% if r.file_type == 'video' %}
+          <div class="detail-row"><span>Frames sampled</span><strong>{{ r.frames_sampled }}</strong></div>
+          <div class="detail-row"><span>Frames analyzed (faces found)</span><strong>{{ r.frames_analyzed }}</strong></div>
+          {% if r.duration_seconds %}
+          <div class="detail-row"><span>Video duration</span><strong>{{ '%.1f'|format(r.duration_seconds) }} s</strong></div>
+          {% endif %}
+          {% else %}
+          <div class="detail-row"><span>Faces detected</span><strong>{{ r.faces_detected }}</strong></div>
+          {% endif %}
+          <div class="detail-row"><span>Processing time</span><strong>{{ '%.2f'|format(r.processing_time) }} s</strong></div>
+          <div class="detail-row"><span>Analyzed at</span><strong>{{ r.analyzed_at }}</strong></div>
+          <div class="detail-row"><span>Report ID</span><strong>DF-{{ '%06d'|format(r.id) }}</strong></div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <hr class="footer-rule" />
+        <div class="footer-cols">
+          <p>&#9888;&#65039; Educational project. AI detectors can be wrong &mdash;
+             never treat results as legal proof.</p>
+          <p>Flask &middot; PyTorch &middot; OpenCV &middot; SQLite &middot; ReportLab</p>
+        </div>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
